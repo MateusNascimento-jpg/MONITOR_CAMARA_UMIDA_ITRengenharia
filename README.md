@@ -37,7 +37,8 @@ ESP32 + sensor **SHT4x** (I2C 0x44) + OLED SSD1306 0.96" (I2C 0x3C) + 3 LEDs, co
 | Sketch | O que faz |
 |---|---|
 | `firmware/fase2_oled_leds` | Só local: sensor, OLED e LEDs |
-| `firmware/fase3_wifi` | **Atual.** Tudo da Fase 2, mais Wi-Fi, envio HTTPS para a API, fila offline de 24 h e limites vindos do servidor |
+| `firmware/fase3_final_enxuto` | **Atual.** Sensor (SHT4x ou SHT3x) e envio, com OLED opcional; sem LEDs, buzzer ou botão. Grava o mesmo `device_id`, então só uma placa por vez |
+| `firmware/fase3_wifi` | Versão com LEDs, buzzer e botão: tudo da Fase 2, mais Wi-Fi, envio HTTPS para a API, fila offline de 24 h e limites vindos do servidor |
 
 Na Fase 3, copie `segredos.exemplo.h` para `segredos.h` e preencha o Wi-Fi e a `API_KEY`. O `segredos.h` não vai para o Git.
 O canto superior direito do OLED mostra o status da rede:
