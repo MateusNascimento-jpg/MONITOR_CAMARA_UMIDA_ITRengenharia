@@ -60,7 +60,17 @@ const lei = { temp: 23, umid: 77.8, nivel_temp: 0, nivel_umid: 4, medido_em: new
 const ok = { servidorOk: true };
 assert.equal(r.fraseAlarme({ estado: 'alerta', leitura: lei, idade: 0 }, L, ok), 'Alerta: umidade em 77,8 %, abaixo do mínimo de 80 %.');
 assert.match(r.fraseAlarme({ estado: 'alerta', leitura: { ...lei, umid: 80.4 }, idade: 0 }, L, ok), /voltando para dentro do limite/);
-assert.match(r.fraseAlarme({ estado: 'sem_dados', leitura: lei, idade: 47 * r.MIN }, L, ok), /^Sem dados há 47 min: a câmara não envia leituras desde /);
+assert.match(r.fraseAlarme({ estado: 'sem_dados', leitura: lei, idade: 47 * r.MIN }, L, ok), /^Sem dados há 47 min: o sensor não envia leituras desde /);
+
+// Vários sensores: alerta antes de sem dados; quem nunca enviou não alarma, servidor fora do ar alarma
+const sensor = (nome, atual) => ({ nome, lim: L, sit: r.situacao(atual, t0 + 5 * r.MIN) });
+const com = (estado, min = 0) => ({ limites: L, leitura: { ...lei, estado, medido_em: iso(-min) } });
+const quatro = [sensor('S1', com('otimo')), sensor('S2', com('bom', 60)), sensor('S3', com('alerta')), sensor('S4', { limites: L, leitura: null })];
+assert.deepEqual(r.alarmes(quatro).map((x) => x.nome), ['S3', 'S2']);
+assert.equal(r.fraseAlarmes(r.alarmes(quatro), ok), 'S3 · Alerta: umidade em 77,8 %, abaixo do mínimo de 80 %. Também em alarme: S2.');
+const fora = r.alarmes([sensor('S1', undefined), sensor('S2', undefined)]);
+assert.equal(fora.length, 2);
+assert.match(r.fraseAlarmes(fora, { servidorOk: false }), /^Sem dados: o painel não alcança o servidor/);
 assert.equal(r.situacao({ leitura: { ...lei, estado: 'bom' }, limites: L }, t0 + 26 * r.MIN).estado, 'sem_dados');
 assert.equal(r.situacao({ leitura: { ...lei, estado: 'bom' }, limites: L }, t0 + 25 * r.MIN).estado, 'bom');
 assert.equal(r.doCampo(r.paraCampo(t0)), t0);

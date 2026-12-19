@@ -3,12 +3,12 @@ const MELODIA = [[932, 120], [0, 40], [932, 120], [0, 40], [1175, 120], [0, 40],
 const VOLUME = 1; // máximo; acima de 1 distorce
 
 let ctx = null, volume = null, laco = null;
-let tipo = null;      // 'alerta' | 'sem_dados' | null
-let silenciado = null; // tipo que foi silenciado
+let problemas = [];   // um 'sensor:estado' por sensor em alarme
+let silenciados = []; // os que já foram silenciados
 let avisar = () => {};
 
 export const ativo = () => !!ctx && ctx.state === 'running';
-export const estaSilenciado = () => !!tipo && silenciado === tipo;
+export const estaSilenciado = () => problemas.length > 0 && problemas.every((p) => silenciados.includes(p));
 export const aoMudar = (f) => { avisar = f; };
 
 function tocar(notas) {
@@ -32,7 +32,7 @@ function tocar(notas) {
 }
 
 function atualizar() {
-  const deve = ativo() && tipo && silenciado !== tipo;
+  const deve = ativo() && problemas.length > 0 && !estaSilenciado();
   if (deve && !laco) {
     const ciclo = () => { laco = setTimeout(ciclo, tocar(MELODIA)); };
     volume.gain.value = 1;
@@ -59,7 +59,7 @@ export async function ativar() {
   if (!ctx) criar();
   await ctx.resume();
   try { localStorage.setItem('som', '1'); } catch { /* navegação privada */ }
-  if (!tipo) tocar([[1397, 120]]); // bipe de teste, como o botão da placa
+  if (!problemas.length) tocar([[1397, 120]]); // bipe de teste, como o botão da placa
   atualizar();
 }
 
@@ -70,14 +70,14 @@ export function retomar() {
   atualizar();
 }
 
-export function definir(novo) {
-  if (novo === tipo) return;
-  tipo = novo;
-  silenciado = null; // saiu do alarme ou mudou de problema: o som volta no próximo
+export function definir(novos) {
+  if (novos.join() === problemas.join()) return;
+  problemas = novos;
+  silenciados = silenciados.filter((p) => novos.includes(p)); // o que saiu do alarme volta a tocar na próxima vez
   atualizar();
 }
 
 export function silenciar() {
-  silenciado = tipo;
+  silenciados = problemas;
   atualizar();
 }

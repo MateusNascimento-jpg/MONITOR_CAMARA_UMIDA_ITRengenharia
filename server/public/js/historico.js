@@ -53,14 +53,15 @@ export function criarHistorico({ api, agora }) {
       ate.value = paraCampo(Math.ceil(fim / MIN) * MIN); // o campo só tem minutos: para cima, para não cortar o último
     }
     if (csv.href.startsWith('blob:')) URL.revokeObjectURL(csv.href);
-    csv.href = api.csv(ini, fim);
+    csv.href = api().csv(ini, fim);
     csv.download = `camara-umida.${csv.href.startsWith('blob:') ? 'csv' : 'xlsx'}`; // a demonstração gera CSV
     erro.textContent = '';
     $('#cartao-hist').classList.add('carregando');
     try {
-      const serie = normalizar(await api.historico(ini, fim));
+      const serie = normalizar(await api().historico(ini, fim));
       if (meu !== vez) return;
       graf.mostrar(serie, limites, animar && 'trocar');
+      $('#historico').classList.remove('trocando');
       $('#hist-grupo').textContent = GRUPO[serie.agrupamento];
       $('#hist-titulo').textContent = `${dataHora(serie.de)} a ${dataHora(serie.ate)}`;
       resumo(serie);
@@ -91,7 +92,7 @@ export function criarHistorico({ api, agora }) {
 
   return {
     abrir: () => buscar(true),
-    receber(atual) {
+    receber(atual, forcar) {
       limites = atual.limites;
       // A cada 5 min o período relativo anda, mesmo sem leitura nova: a lacuna precisa crescer
       const chave = JSON.stringify([atual.leitura && atual.leitura.medido_em, Math.floor(agora() / (5 * 60e3))]);
@@ -99,7 +100,7 @@ export function criarHistorico({ api, agora }) {
       const andou = chave !== ultima && (janela.horas || !graf.serie), mudouLimite = lim !== ultimosLimites;
       ultima = chave;
       ultimosLimites = lim;
-      if (!$('#historico').hidden && (andou || mudouLimite)) buscar(false);
+      if (!$('#historico').hidden && (forcar || andou || mudouLimite)) buscar(forcar);
     },
   };
 }
