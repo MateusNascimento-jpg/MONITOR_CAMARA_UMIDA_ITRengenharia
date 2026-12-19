@@ -7,6 +7,8 @@ export function criarConfig({ api, aoSalvar }) {
   const form = $('#form-limites'), msg = $('#config-msg'), salvar = $('#config-salvar'), token = $('#token');
   const prov = { temp: new Proveta($('#previa-temp'), 'temp'), umid: new Proveta($('#previa-umid'), 'umid') };
   let salvos = null, leitura = null, editando = false;
+  let dono = api(); // sensor em edição
+  const rascunhos = new Map(); // edição não salva de cada sensor
 
   const campo = (nome, rotulo, passo = '0.1') => h('input', {
     type: 'number', step: passo, name: nome, 'aria-label': rotulo, required: '', inputmode: 'decimal', autocomplete: 'off',
@@ -88,7 +90,7 @@ export function criarConfig({ api, aoSalvar }) {
 
   $('#config-padrao').addEventListener('click', () => {
     escrever(LIMITES_PADRAO);
-    recado(editando ? 'Valores padrão preenchidos. Salve para aplicar.' : 'A câmara já usa os valores padrão.');
+    recado(editando ? 'Valores padrão preenchidos. Salve para aplicar.' : 'Este sensor já usa os valores padrão.');
   });
 
   form.addEventListener('submit', async (e) => {
@@ -108,13 +110,22 @@ export function criarConfig({ api, aoSalvar }) {
       recado(`Limites salvos. A placa recebe os novos valores no próximo envio.${editando ? ' Há alterações novas não salvas.' : ''}`, 'ok');
     };
     let incerto = false;
+    const meu = dono;
     try {
-      salvos = await api.salvar(l, token.value);
+      const gravados = await meu.salvar(l, token.value);
+      if (meu !== dono) { // trocou de aba durante o salvamento
+        if (rascunhos.has(meu) && igual(rascunhos.get(meu), l)) rascunhos.delete(meu);
+        token.value = '';
+        aoSalvar();
+        return;
+      }
+      salvos = gravados;
       // Edição feita durante o salvamento não se perde: continua no formulário, por salvar
       if (igual(ler(), l)) escrever(salvos); else conferir();
       salvou();
       aoSalvar();
     } catch (err) {
+      if (meu !== dono) return; // o rascunho volta com a aba
       if (err.status === 401) {
         $('#erro-token').textContent = 'Token inválido. Confira com quem administra o painel.';
         token.setAttribute('aria-invalid', 'true');
@@ -128,17 +139,30 @@ export function criarConfig({ api, aoSalvar }) {
       // O servidor grava antes de responder: sem resposta, só relendo os limites dá para saber
       recado('O servidor não confirmou. Conferindo os limites em vigor…');
       await aoSalvar();
+      if (meu !== dono) return;
       if (igual(salvos, l)) salvou();
       else recado('O servidor não confirmou o salvamento. Confira a conexão e tente de novo.', 'erro');
     }
   });
 
   return {
+    // Outro sensor: a edição em andamento fica guardada e volta com a aba
+    trocar() {
+      if (editando) rascunhos.set(dono, ler());
+      dono = api();
+      salvos = null;
+      editando = false;
+      salvar.classList.remove('ocupado');
+      recado('');
+    },
     receber(atual) {
       leitura = atual.leitura;
       if (salvar.classList.contains('ocupado') || (salvos && igual(atual.limites, salvos))) return;
       salvos = atual.limites;
-      if (editando) conferir(); else escrever(salvos); // a edição em andamento fica no formulário
+      const rascunho = rascunhos.get(dono);
+      rascunhos.delete(dono);
+      if (editando) conferir(); else escrever(rascunho || salvos); // a edição em andamento fica no formulário
+      if (rascunho && editando) recado('Há alterações não salvas.');
     },
   };
 }
