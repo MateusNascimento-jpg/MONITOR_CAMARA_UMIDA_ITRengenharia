@@ -6,9 +6,7 @@ import { criarHistorico } from './historico.js';
 import { criarConfig } from './config.js';
 import { abrir } from './abertura.js';
 import * as alarme from './alarme.js';
-import { NOME, MEDIDA, emAlarme, fraseAlarme, situacao, hora, seg, semana, n1 } from './regras.js';
-
-const DEVICE = 'camara-01';
+import { SENSORES, NOME, MEDIDA, alarmes, fraseAlarmes, situacao, hora, seg, semana, n1 } from './regras.js';
 
 async function pedir(url, opcoes) {
   const r = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(12000), ...opcoes });
@@ -17,23 +15,26 @@ async function pedir(url, opcoes) {
   return corpo;
 }
 const iso = (t) => encodeURIComponent(new Date(t).toISOString());
-let api = {
-  atual: () => pedir(`/api/atual?device_id=${DEVICE}`),
-  historico: (de, ate) => pedir(`/api/historico?device_id=${DEVICE}&de=${iso(de)}&ate=${iso(ate)}`),
-  csv: (de, ate) => `/api/historico.xlsx?device_id=${DEVICE}&de=${iso(de)}&ate=${iso(ate)}`,
+const servidor = (id) => ({
+  atual: () => pedir(`/api/atual?device_id=${id}`),
+  historico: (de, ate) => pedir(`/api/historico?device_id=${id}&de=${iso(de)}&ate=${iso(ate)}`),
+  csv: (de, ate) => `/api/historico.xlsx?device_id=${id}&de=${iso(de)}&ate=${iso(ate)}`,
   salvar: async (limites, token) => (await pedir('/api/limites', {
     method: 'PUT',
     headers: { 'content-type': 'application/json', 'x-admin-token': token },
-    body: JSON.stringify({ device_id: DEVICE, limites }),
+    body: JSON.stringify({ device_id: id, limites }),
   })).limites,
-};
+});
 
-const demo = new URLSearchParams(location.search).has('demo') ? await import('./demo.js') : null;
-if (demo) api = demo.api;
+const busca = new URLSearchParams(location.search);
+const demo = busca.has('demo') ? await import('./demo.js') : null;
+const apis = Object.fromEntries(SENSORES.map(({ id }) => [id, (demo ? demo.criar : servidor)(id)]));
+let sensor = apis[busca.get('sensor')] ? busca.get('sensor') : SENSORES[0].id; // ?sensor=camara-02 abre direto na aba
+const api = () => apis[sensor];
 
 // ---- Estado da página ------------------------------------------------------
 
-let atual = null, desvioRelogio = 0;
+let atuais = null, desvioRelogio = 0; // `atuais`: a última resposta de cada sensor
 let pedido = 0, aplicado = 0; // consultas se cruzam: só vale a resposta mais nova
 let revelado = false; // a abertura segura a primeira pintura para as animações não tocarem escondidas
 const conexao = { servidorOk: true, falhaDesde: null };
@@ -48,19 +49,20 @@ let primeira;
 const pronto = new Promise((r) => { primeira = r; });
 
 function distribuir(forcar) {
+  const atual = atuais[sensor];
   visao.receber(atual, forcar);
-  historico.receber(atual);
+  historico.receber(atual, forcar);
   config.receber(atual);
 }
 
 async function consultar(forcar) {
   const meu = ++pedido;
   try {
-    const resp = await api.atual();
+    const resp = await Promise.all(SENSORES.map(async ({ id }) => [id, await apis[id].atual()]));
     if (meu < aplicado) return;
     aplicado = meu;
-    atual = resp;
-    desvioRelogio = Date.parse(resp.agora) - Date.now();
+    atuais = Object.fromEntries(resp);
+    desvioRelogio = Date.parse(atuais[sensor].agora) - Date.now();
     conexao.servidorOk = true;
     conexao.falhaDesde = null;
     if (revelado) distribuir(forcar);
@@ -90,34 +92,73 @@ function relogio() {
 }
 
 function pintar() {
-  if (!revelado || (!atual && conexao.servidorOk)) return; // ainda carregando
-  const sit = situacao(atual, agora());
-  const lim = atual && atual.limites;
-  visao.pintar(sit, lim);
+  if (!revelado || (!atuais && conexao.servidorOk)) return; // ainda carregando
+  const sensores = SENSORES.map(({ id, nome }) => {
+    const atual = atuais && atuais[id];
+    return { id, nome, sit: situacao(atual, agora()), lim: atual && atual.limites };
+  });
+  const aberto = sensores.find((x) => x.id === sensor), { sit } = aberto;
+  visao.pintar(sit, aberto.lim);
 
-  const raiz = document.documentElement;
-  raiz.dataset.estado = sit.estado;
-  const alarmando = emAlarme(sit.estado);
-  alarme.definir(alarmando ? sit.estado : null);
+  // O alarme é da câmara inteira: vale para qualquer sensor, não só o da aba aberta
+  const emAlarme = alarmes(sensores), [pior] = emAlarme;
+  pintarAbas(sensores, emAlarme);
+  document.documentElement.dataset.estado = pior ? pior.sit.estado : '';
+  alarme.definir(emAlarme.map((x) => `${x.id}:${x.sit.estado}`));
   const faixa = $('#faixa-alarme');
-  if (alarmando) {
-    texto($('#alarme-texto'), fraseAlarme(sit, lim, conexao));
-    if (faixa.dataset.estado !== sit.estado) {
-      faixa.dataset.estado = sit.estado;
-      $('#alarme-icone').replaceChildren(icone(sit.estado));
+  if (pior) {
+    texto($('#alarme-texto'), fraseAlarmes(emAlarme, conexao));
+    if (faixa.dataset.estado !== pior.sit.estado) {
+      faixa.dataset.estado = pior.sit.estado;
+      $('#alarme-icone').replaceChildren(icone(pior.sit.estado));
     }
   }
-  faixa.classList.toggle('ativa', alarmando);
-  faixa.inert = !alarmando;
+  faixa.classList.toggle('ativa', !!pior);
+  faixa.inert = !pior;
 
   const pino = $('#conexao');
   if (pino.dataset.ok !== String(conexao.servidorOk)) {
     pino.dataset.ok = String(conexao.servidorOk);
     pino.replaceChildren(icone(conexao.servidorOk ? 'vivo' : 'caiu'), h('span', {}, conexao.servidorOk ? 'Ao vivo' : 'Servidor inacessível'));
   }
-  const l = sit.leitura;
-  document.title = `${alarmando ? `${NOME[sit.estado].toUpperCase()} · ` : ''}${l ? `${n1(l.temp)} ${MEDIDA.temp.unidade} · ${n1(l.umid)} ${MEDIDA.umid.unidade} · ` : ''}Câmara úmida`;
+  document.title = `${pior ? `${NOME[pior.sit.estado].toUpperCase()} · ${pior.nome}` : `${sit.leitura ? `${valores(sit.leitura)} · ` : ''}${aberto.nome}`} · Câmara úmida`;
 }
+
+const valores = (l) => `${n1(l.temp)} ${MEDIDA.temp.unidade} · ${n1(l.umid)} ${MEDIDA.umid.unidade}`;
+
+// ---- Abas dos sensores -----------------------------------------------------
+
+const abas = SENSORES.map(({ id, nome }) => h('button', { type: 'button', 'data-valor': id },
+  h('i', { class: 'aba-estado' }), h('b', {}, nome), h('span', { class: 'lido' }), h('small')));
+$('#sensores').append(...abas);
+
+function pintarAbas(sensores, emAlarme) {
+  sensores.forEach((x, i) => {
+    const aba = abas[i], { estado, leitura, novo } = x.sit, parado = estado === 'sem_dados';
+    const marca = $('.aba-estado', aba);
+    if (aba.dataset.estado !== estado) {
+      aba.dataset.estado = estado;
+      marca.className = `aba-estado e-${estado}`;
+      marca.replaceChildren(icone(estado));
+    }
+    aba.classList.toggle('alarmando', emAlarme.includes(x));
+    texto($('.lido', aba), parado ? '' : NOME[estado]);
+    texto($('small', aba), novo ? 'Aguardando' : parado ? NOME.sem_dados : valores(leitura));
+  });
+}
+
+segmentado($('#sensores'), (id) => {
+  if (id === sensor) return;
+  sensor = id;
+  const url = new URL(location);
+  url.searchParams.set('sensor', id);
+  history.replaceState(null, '', url); // recarregar ou compartilhar o link mantém a aba
+  config.trocar();
+  for (const p of ['visao', 'historico']) $(`#${p}`).classList.add('trocando');
+  if (atuais) distribuir(true);
+  marcarCenario();
+  pintar();
+})(sensor);
 
 // ---- Som -------------------------------------------------------------------
 
@@ -158,18 +199,18 @@ navegar();
 
 // ---- Demonstração ----------------------------------------------------------
 
+let marcarCenario = () => {};
 if (demo) {
   const caixa = $('#demo');
   caixa.hidden = false;
   const grupo = h('div', { class: 'seg vertical', role: 'group', 'aria-label': 'Cenário da demonstração' },
     ...demo.cenarios.map((c) => h('button', { type: 'button', 'data-valor': c }, NOME[c])));
   caixa.append(grupo);
-  const marcar = segmentado(grupo, (c) => { demo.escolher(c); consultar(true); if (!$('#historico').hidden) historico.abrir(); });
+  const marcar = segmentado(grupo, (c) => { api().escolher(c); consultar(true); });
+  marcarCenario = () => marcar(api().cenario);
   // ?demo=alerta abre direto no cenário
-  const inicial = new URLSearchParams(location.search).get('demo');
-  const c = demo.cenarios.includes(inicial) ? inicial : 'otimo';
-  demo.escolher(c);
-  marcar(c);
+  if (demo.cenarios.includes(busca.get('demo'))) api().escolher(busca.get('demo'));
+  marcarCenario();
 }
 
 // ---- Início ----------------------------------------------------------------
@@ -183,6 +224,6 @@ const fontes = document.fonts.ready;
 abrir(Promise.all([pronto, fontes]), malha, () => {
   revelado = true;
   pintar();
-  if (atual) distribuir(true);
+  if (atuais) distribuir(true);
 });
 consultar(true);

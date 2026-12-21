@@ -1,7 +1,7 @@
 #pragma once
 /*
  * Certificados raiz do Let's Encrypt, usados para o ESP32 confirmar que está
- * falando com o servidor verdadeiro (camara.itr.eng.br) antes de enviar a API_KEY.
+ * falando com o servidor verdadeiro (instrumentacao.itr.eng.br) antes de enviar a API_KEY.
  * O Coolify emite o certificado HTTPS pelo Let's Encrypt; as duas raízes cobrem
  * certificados RSA (ISRG Root X1, válida até 2035) e ECDSA (ISRG Root X2, até 2040).
  * Não contém nada secreto — é público.

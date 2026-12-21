@@ -25,14 +25,15 @@ export function criarVisao({ api, malha, agora }) {
     const pedidas = horas;
     $('#cartao-graf').classList.add('carregando');
     try {
-      const serie = normalizar(await api.historico(ate - pedidas * HORA, ate));
+      const serie = normalizar(await api().historico(ate - pedidas * HORA, ate));
       if (meu !== vez) return;
       $('#periodo-titulo').textContent = PERIODOS[pedidas];
       graf.mostrar(serie, limites, animar && (aberto ? 'trocar' : 'abrir'));
       aberto = true;
+      $('#visao').classList.remove('trocando');
       extremosDoPeriodo(serie);
       rosca(serie);
-    } catch { /* o indicador de conexão já mostra a falha; o último gráfico fica na tela */ }
+    } catch { if (meu === vez) chaveBusca = ''; /* o indicador de conexão já mostra a falha; tenta na próxima resposta */ }
     if (meu === vez) $('#cartao-graf').classList.remove('carregando');
   }
 
@@ -99,7 +100,7 @@ export function criarVisao({ api, malha, agora }) {
         malha.estado(estado);
       }
       // Em alarme, a frase está na faixa do topo
-      $('#estado-frase').textContent = emAlarme(estado) ? '' : fraseEstado(estado, leitura, lim);
+      $('#estado-frase').textContent = sit.novo ? 'Aguardando a primeira leitura.' : emAlarme(estado) ? '' : fraseEstado(estado, leitura, lim);
       $('#ult-hora').textContent = leitura ? quando(leitura.medido_em, agora()) : '–';
       $('#ult-ha').textContent = leitura ? `há ${duracao(idade)}` : 'nenhuma leitura recebida';
       if (leitura) $('#ult-hora').title = dataHora(leitura.medido_em);

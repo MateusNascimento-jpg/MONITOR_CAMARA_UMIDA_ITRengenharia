@@ -173,7 +173,7 @@ h2 { font-size: 1.15rem; font-weight: 600; }
 .seg.vertical .seg-marca { background: #fff; }
 @media (hover: hover) { .seg.vertical button[aria-pressed="false"]:hover { color: #fff; } }
 
-.tela { display: grid; grid-template-rows: auto auto minmax(0, 1fr); height: 100dvh; min-height: 40rem; padding: var(--vao); min-width: 0; }
+.tela { display: grid; grid-template-rows: auto auto auto minmax(0, 1fr); height: 100dvh; min-height: 45rem; padding: var(--vao); min-width: 0; }
 .topo { display: flex; align-items: center; gap: 1.3rem; min-height: 3.8rem; margin-bottom: var(--vao); }
 .logo { height: 3.5rem; width: auto; }
 .logo-branca { display: none; }
@@ -216,6 +216,19 @@ html:is([data-estado="alerta"], [data-estado="sem_dados"]) :is(.topo, .filtros) 
 #faixa-alarme[data-estado="sem_dados"] #alarme-texto { font-size: 1.5rem; }
 #silenciar { margin-left: auto; min-height: 3.2rem; background: var(--tinta); color: #fff; border-color: var(--tinta); font-size: 1.05rem; }
 #silenciar:disabled { opacity: 1; background: var(--fundo); color: var(--texto-2); border-color: var(--fundo); }
+
+/* ---- Sensores: uma aba por placa, com o estado e os valores de agora --------- */
+
+.sensores { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .25rem; margin-bottom: var(--vao); background: var(--cartao); border-radius: var(--raio); box-shadow: var(--sombra); }
+.sensores button { position: relative; display: flex; align-items: center; gap: .7rem; min-width: 0; min-height: 3rem; padding: .4rem 1rem .4rem .8rem; color: var(--texto); border-radius: .8rem; }
+.sensores .seg-marca { border-radius: .8rem; }
+.sensores b { min-width: 0; font-size: 1.1rem; line-height: 1.2; font-weight: 650; text-align: left; white-space: normal; }
+.sensores small { margin-left: auto; font-size: 1.05rem; font-weight: 550; font-variant-numeric: tabular-nums; }
+.aba-estado { flex: none; display: grid; place-items: center; width: 2.3rem; height: 1.75rem; background: var(--e); color: var(--e-tinta); clip-path: polygon(.4rem 0, 100% 0, calc(100% - .4rem) 100%, 0 100%); transition: background-color var(--suave) var(--sai); }
+.alarmando .aba-estado { animation: respira 1.8s ease-in-out infinite; }
+/* Entre um sensor e outro, nada do anterior fica na tela */
+:is(.graf-caixa, .mm strong, .mm small, .rosca-corpo, .resumo strong, .resumo small, #hist-titulo) { transition: opacity .2s; }
+.trocando :is(.graf-caixa, .mm strong, .mm small, .rosca-corpo, .resumo strong, .resumo small, #hist-titulo) { opacity: 0; }
 
 /* ---- Páginas --------------------------------------------------------------- */
 
@@ -282,7 +295,7 @@ html:is([data-estado="alerta"], [data-estado="sem_dados"]) :is(.topo, .filtros) 
 .grafico { display: grid; grid-template-rows: auto minmax(0, 1fr); padding: 1.1rem 1.1rem .7rem 1.5rem; }
 .grafico > header { display: flex; align-items: center; gap: 1rem; margin-bottom: .5rem; }
 .grafico > header > .seg, .grafico > header > .dica-zoom { margin-left: auto; }
-.graf-caixa { position: relative; min-height: 0; min-width: 0; transition: opacity .25s; }
+.graf-caixa { position: relative; min-height: 0; min-width: 0; }
 .carregando .graf-caixa { opacity: .5; }
 .graf { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; user-select: none; }
 .graf:focus:not(:focus-visible) { outline: 0; }
@@ -326,21 +339,21 @@ html:is([data-estado="alerta"], [data-estado="sem_dados"]) :is(.topo, .filtros) 
 .rosca { container-type: size; display: grid; grid-template-rows: auto minmax(0, 1fr); padding: 1.3rem 1.5rem 1.1rem; }
 .rosca-corpo { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; justify-items: center; gap: .6rem; min-height: 0; }
 .rosca-corpo > div:last-child { width: 100%; }
-.rosca-fig { position: relative; height: 100%; aspect-ratio: 1; min-height: 0; max-width: 100%; }
+.rosca-fig { container-type: size; position: relative; height: 100%; aspect-ratio: 1; min-height: 0; max-width: 100%; }
 .rosca-fig svg { width: 100%; height: 100%; display: block; transform: rotate(-90deg); }
 #rosca-anel { transform-origin: 60px 60px; }
 .arco, .arco-base { fill: none; stroke-width: 15; }
 .arco-base { stroke: var(--fundo); }
 .arco { stroke: var(--e); transition: stroke-dasharray .9s var(--vai), stroke-dashoffset .9s var(--vai); }
 .rosca-fig p { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; line-height: 1.1; }
-.rosca-fig p > span { display: flex; align-items: baseline; font-size: min(2.5rem, 11.5cqh); font-weight: 700; letter-spacing: -.03em; }
+.rosca-fig p > span { display: flex; align-items: baseline; font-size: min(2.5rem, 15.5cqh); font-weight: 700; letter-spacing: -.03em; }
 .rosca-fig em { font-size: .5em; margin-left: .15em; color: var(--texto-2); }
-.rosca-fig small { font-size: min(.95rem, 4.4cqh); color: var(--texto-2); max-width: 6em; text-align: center; }
+.rosca-fig small { font-size: clamp(.62rem, 6cqh, .95rem); color: var(--texto-2); max-width: 6em; text-align: center; }
 #rosca-lista { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .25rem 1.4rem; }
 #rosca-lista li, .previa li { display: flex; align-items: center; gap: .5rem; font-size: .98rem; }
 #rosca-lista .ico, .previa li .ico { color: var(--e); }
 #rosca-lista strong, .previa li strong { margin-left: auto; font-weight: 650; white-space: nowrap; }
-@container (aspect-ratio > 1.25) {
+@container (aspect-ratio > 1.65) { /* abaixo disso a lista não cabe ao lado */
   .rosca-corpo { grid-template-columns: auto minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); align-items: center; gap: 1.4rem; }
   #rosca-lista { grid-template-columns: 1fr; gap: .45rem; }
 }
@@ -420,9 +433,9 @@ fieldset .nota { margin-top: .6rem; }
 @keyframes nome { to { clip-path: polygon(0 0, 118% 0, 106% 100%, -12% 100%); } }
 
 .abrindo :is(.estado, #faixa-alarme) { transition: none; }
-.abrindo :is(#trilho, .topo, #faixa-alarme, .pagina > *) { opacity: 0; }
+.abrindo :is(#trilho, .topo, .sensores, #faixa-alarme, .pagina > *) { opacity: 0; }
 .aberto #trilho { animation: entra-trilho .8s var(--sai) both; }
-.aberto .topo { animation: entra-topo .7s .12s var(--sai) both; }
+.aberto :is(.topo, .sensores) { animation: entra-topo .7s .12s var(--sai) both; }
 .aberto .pagina > * { animation: entra .8s var(--sai) both; }
 .aberto .pagina > :nth-child(2) { animation-delay: .1s; }
 .aberto .pagina > :nth-child(3) { animation-delay: .2s; }
@@ -436,6 +449,11 @@ fieldset .nota { margin-top: .6rem; }
 
 /* ---- Telas menores -------------------------------------------------------------- */
 
+@media (max-width: 1300px) {
+  .sensores button { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .1rem .6rem; padding: .5rem .7rem; text-align: left; }
+  .sensores .aba-estado { grid-row: span 2; }
+  .sensores small { margin: 0; font-size: .92rem; }
+}
 @media (max-width: 1100px) {
   .tela { height: auto; }
   #visao { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: 18rem 18rem 26rem 22rem; }
@@ -444,6 +462,7 @@ fieldset .nota { margin-top: .6rem; }
   #historico { grid-template-rows: auto auto 34rem; }
   .resumo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .topo { flex-wrap: wrap; }
+  .sensores { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 720px) {
   body { grid-template-columns: minmax(0, 1fr); padding-bottom: 5.5rem; }

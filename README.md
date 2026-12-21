@@ -9,7 +9,7 @@ dashboard/  logos originais
 referencias/ referências visuais
 ```
 
-Em produção: https://camara.itr.eng.br
+Em produção: https://instrumentacao.itr.eng.br
 
 ## Hardware
 
@@ -37,8 +37,10 @@ ESP32 + sensor **SHT4x** (I2C 0x44) + OLED SSD1306 0.96" (I2C 0x3C) + 3 LEDs, co
 | Sketch | O que faz |
 |---|---|
 | `firmware/fase2_oled_leds` | Só local: sensor, OLED e LEDs |
-| `firmware/fase3_final_enxuto` | **Atual.** Sensor (SHT4x ou SHT3x) e envio, com OLED opcional; sem LEDs, buzzer ou botão. Grava o mesmo `device_id`, então só uma placa por vez |
+| `firmware/fase3_final_enxuto` | **Atual.** Sensor (SHT4x ou SHT3x) e envio, com OLED opcional; sem LEDs, buzzer ou botão |
 | `firmware/fase3_wifi` | Versão com LEDs, buzzer e botão: tudo da Fase 2, mais Wi-Fi, envio HTTPS para a API, fila offline de 24 h e limites vindos do servidor |
+
+O painel acompanha 4 placas. Todas usam o mesmo sketch; só muda a linha `DEVICE_ID`: `camara-01`, `camara-02`, `camara-03` ou `camara-04`. Duas placas com o mesmo `DEVICE_ID` misturam as leituras.
 
 Na Fase 3, copie `segredos.exemplo.h` para `segredos.h` e preencha o Wi-Fi e a `API_KEY`. O `segredos.h` não vai para o Git.
 O canto superior direito do OLED mostra o status da rede:
@@ -60,8 +62,9 @@ HTML, CSS e JS puros, sem build e sem CDN. Abre para qualquer pessoa com o link;
 | Histórico | Período livre, zoom por arraste e exportação em planilha do Excel |
 | Configurações | Edição dos limites, com validação e prévia |
 
-- **Atualização:** consulta a API a cada 30 s. A câmara fica em "Sem dados" após `sem_dados_min` minutos sem leitura (padrão 25).
-- **Alarme:** em Alerta ou Sem dados, aviso visual e a mesma melodia do buzzer. O navegador só libera o som depois de um clique em "Ativar som do alarme". "Silenciar alarme" vale até o próximo alarme.
+- **Sensores:** uma aba por placa, com estado, gráficos, planilha e limites próprios. Os nomes ficam em `SENSORES`, no `server/public/js/regras.js`. `?sensor=camara-02` abre direto na aba.
+- **Atualização:** consulta a API a cada 30 s. O sensor fica em "Sem dados" após `sem_dados_min` minutos sem leitura (padrão 25).
+- **Alarme:** em Alerta ou Sem dados, aviso visual e a mesma melodia do buzzer. O navegador só libera o som depois de um clique em "Ativar som do alarme". Vale para os 4 sensores, não só o da aba aberta. "Silenciar alarme" vale até o próximo alarme de qualquer sensor. Sensor que nunca enviou leitura aparece como "Aguardando" e não dispara o alarme.
 - **TV com Chrome:** com `--autoplay-policy=no-user-gesture-required`, o som volta sozinho ao recarregar, depois da primeira ativação.
 - **Demonstração:** `?demo` usa dados simulados (`?demo=otimo`, `medio`, `alerta` ou `sem_dados`). O token da demonstração é `demo`.
 

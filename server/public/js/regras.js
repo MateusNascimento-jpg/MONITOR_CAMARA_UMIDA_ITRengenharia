@@ -16,6 +16,14 @@ export const LIMITES_PADRAO = {
   sem_dados_min: 25,
 };
 
+// Uma aba por placa: `id` é o DEVICE_ID gravado no firmware
+export const SENSORES = [
+  { id: 'camara-01', nome: 'Sensor 1' },
+  { id: 'camara-02', nome: 'Sensor 2' },
+  { id: 'camara-03', nome: 'Sensor 3' },
+  { id: 'camara-04', nome: 'Sensor 4' },
+];
+
 export const MIN = 60e3;
 export const HORA = 60 * MIN;
 export const DIA = 24 * HORA;
@@ -80,7 +88,8 @@ export function extremos(chave, lim) {
 // `atual` é a resposta de /api/atual; `agora` já corrigido pelo relógio do servidor.
 // Recalcula "sem dados" aqui porque o servidor pode estar inacessível.
 export function situacao(atual, agora) {
-  if (!atual || !atual.leitura) return { estado: 'sem_dados', leitura: null, idade: null };
+  // `novo`: o servidor respondeu e este sensor nunca enviou leitura
+  if (!atual || !atual.leitura) return { estado: 'sem_dados', leitura: null, idade: null, novo: !!atual };
   const idade = Math.max(0, agora - Date.parse(atual.leitura.medido_em));
   const vencida = idade > atual.limites.sem_dados_min * MIN;
   return { estado: vencida ? 'sem_dados' : atual.leitura.estado, leitura: atual.leitura, idade };
@@ -121,8 +130,17 @@ export function fraseAlarme({ estado, leitura, idade }, lim, { servidorOk, falha
     const desde = falhaDesde ? ` desde ${hora(falhaDesde)}` : '';
     return `Sem dados: o painel não alcança o servidor${desde}. Verifique a internet e o servidor.`;
   }
-  if (!leitura) return 'Sem dados: a câmara ainda não enviou nenhuma leitura. Verifique o equipamento e o Wi-Fi.';
-  return `Sem dados há ${duracao(idade)}: a câmara não envia leituras desde ${quando(leitura.medido_em)}. Verifique o equipamento e o Wi-Fi.`;
+  return `Sem dados há ${duracao(idade)}: o sensor não envia leituras desde ${quando(leitura.medido_em)}. Verifique o equipamento e o Wi-Fi.`;
+}
+
+// Sensores em alarme, o pior primeiro. Quem nunca enviou leitura ainda não foi instalado: não alarma.
+export const alarmes = (sensores) => ['alerta', 'sem_dados']
+  .flatMap((e) => sensores.filter(({ sit }) => sit.estado === e && !sit.novo));
+
+export function fraseAlarmes([pior, ...outros], conexao) {
+  const frase = fraseAlarme(pior.sit, pior.lim, conexao);
+  if (pior.sit.estado === 'sem_dados' && !conexao.servidorOk) return frase; // a falha é do servidor, não de um sensor
+  return `${pior.nome} · ${frase}${outros.length ? ` Também em alarme: ${outros.map((o) => o.nome).join(', ')}.` : ''}`;
 }
 
 // ---- Séries ----------------------------------------------------------------

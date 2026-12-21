@@ -35,7 +35,7 @@ export class Proveta {
     raiz.classList.toggle('sem-valor', valor === null);
     const u = MEDIDA[chave].unidade, f = ideal(chave, limites);
     const faixaTxt = chave === 'temp' ? `Ideal de ${n(f[0])} a ${n(f[1])} ${u}` : `Ideal a partir de ${n(f[0])} ${u}`;
-    if (valor !== null) raiz.style.setProperty('--v', Math.max(0, Math.min(100, pc(valor))));
+    raiz.style.setProperty('--v', valor === null ? 0 : Math.max(0, Math.min(100, pc(valor))));
     raiz.setAttribute('aria-label', `${MEDIDA[chave].nome}: ${valor === null ? NOME.sem_dados : `${n1(valor)} ${u}`}. ${faixaTxt}.`);
   }
 
