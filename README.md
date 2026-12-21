@@ -9,7 +9,7 @@ dashboard/  logos originais
 referencias/ referências visuais
 ```
 
-Em produção: https://camara.itr.eng.br
+Em produção: https://instrumentacao.itr.eng.br
 
 ## Hardware
 
