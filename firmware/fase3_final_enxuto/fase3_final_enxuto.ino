@@ -67,7 +67,7 @@ uint8_t ds18Addr[8];
 #endif
 
 // ---- Wi-Fi -----------------------------------------------------------------
-const wifi_power_t POTENCIA_WIFI = WIFI_POWER_15dBm;
+const wifi_power_t POTENCIA_WIFI = WIFI_POWER_13dBm;
 
 // ---- Identificacao e tempos -------------------------------------------------
 const char*         DEVICE_ID            = "camara-01";
@@ -778,6 +778,8 @@ void enviarLeituraAtual(float t, float u, bool mudanca) {
       houveFalhaEnvio = true;
       ultimaFalhaEnvio = millis();
     }
+    // Sem hora certa a leitura nao entra na fila: tenta de novo em 1 min, nao em 10
+    if (!relogioOk()) ultimoEnvio += ESPERA_APOS_FALHA_MS - INTERVALO_ENVIO_MS;
     guardarNaFila(t, u, mudanca);
   } else {
     houveFalhaEnvio = false;
@@ -874,13 +876,12 @@ void corrigirCristal26MHz() {
   periodoCalibracaoUs = rtc_clk_cal(CLK_CAL_RC_FAST_D256, 100) / 524288.0f;  // Q13.19 -> us
   if (periodoCalibracaoUs < 12 || periodoCalibracaoUs > 24.5f) return;      // 0 = falhou; >24.5 = 40 MHz
   rtc_clk_xtal_freq_update(SOC_XTAL_FREQ_26M);
-  setCpuFrequencyMhz(80);   // troca o PLL (480->320) ja com o cristal certo...
-  setCpuFrequencyMhz(240);  // ...e volta (320->480)
-  cristalCorrigido = true;
+  cristalCorrigido = true;  // vale a partir da troca de PLL no setup
 }
 
 void setup() {
   corrigirCristal26MHz();
+  setCpuFrequencyMhz(80);  // menos corrente que 240 (fonte fraca); tambem refaz o PLL com o cristal certo
   Serial.begin(115200);
   delay(400);
   Serial.println("ITR Monitor Ambiental - Versao Final Enxuta");
@@ -916,7 +917,7 @@ void setup() {
 
   configTzTime("<-03>3", "a.st1.ntp.br", "pool.ntp.org");
   clienteTls.setCACert(CERTIFICADOS_RAIZ);
-  clienteTls.setHandshakeTimeout(8);  // s; o padrao (120) estouraria o watchdog e apagaria a fila
+  clienteTls.setHandshakeTimeout(25);  // s; a 80 MHz passa de 8. O padrao (120) estouraria o watchdog e apagaria a fila
   Serial.println("[wifi] radio ligado");
 
 #if ESP_ARDUINO_VERSION_MAJOR >= 3
