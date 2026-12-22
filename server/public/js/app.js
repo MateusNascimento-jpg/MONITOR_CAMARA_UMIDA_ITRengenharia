@@ -203,6 +203,20 @@ function navegar() {
 addEventListener('hashchange', navegar);
 navegar();
 
+// Menu retraído: cada computador guarda a própria escolha
+const botaoRetrair = $('#retrair');
+function retrair(sim) {
+  document.documentElement.toggleAttribute('data-menu-retraido', sim);
+  $('span', botaoRetrair).textContent = sim ? 'Mostrar menu' : 'Retrair';
+  botaoRetrair.title = sim ? 'Mostrar menu' : '';
+}
+botaoRetrair.addEventListener('click', () => {
+  const sim = !document.documentElement.hasAttribute('data-menu-retraido');
+  retrair(sim);
+  try { localStorage.setItem('menu-retraido', sim ? '1' : '0'); } catch { /* navegação privada */ }
+});
+try { retrair(localStorage.getItem('menu-retraido') === '1'); } catch { /* navegação privada */ }
+
 // ---- Demonstração ----------------------------------------------------------
 
 let marcarCenario = () => {};
