@@ -2,6 +2,7 @@
 import { $, $$, h, icone, segmentado } from './dom.js';
 import { Malha } from './malha.js';
 import { criarVisao } from './visao.js';
+import { criarParalelo } from './paralelo.js';
 import { criarHistorico } from './historico.js';
 import { criarConfig } from './config.js';
 import { abrir } from './abertura.js';
@@ -42,6 +43,7 @@ const agora = () => Date.now() + desvioRelogio;
 
 const malha = new Malha($('#malha'));
 const visao = criarVisao({ api, malha, agora });
+const paralelo = criarParalelo();
 const historico = criarHistorico({ api, agora });
 const config = criarConfig({ api, aoSalvar: () => consultar(true) });
 
@@ -99,6 +101,7 @@ function pintar() {
   });
   const aberto = sensores.find((x) => x.id === sensor), { sit } = aberto;
   visao.pintar(sit, aberto.lim);
+  paralelo.pintar(sensores);
 
   // O alarme é da câmara inteira: vale para qualquer sensor, não só o da aba aberta
   const emAlarme = alarmes(sensores), [pior] = emAlarme;
@@ -183,10 +186,11 @@ pintarSom();
 
 // ---- Navegação -------------------------------------------------------------
 
-const PAGINAS = ['visao', 'historico', 'config'];
+const PAGINAS = ['visao', 'paralelo', 'historico', 'config'];
 function navegar() {
   const id = PAGINAS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'visao';
   for (const p of PAGINAS) $(`#${p}`).hidden = p !== id;
+  $('#sensores').hidden = id === 'paralelo'; // lá todos aparecem juntos
   $$('#trilho a').forEach((a, i) => {
     const sim = a.hash === `#${id}`;
     if (sim) { a.setAttribute('aria-current', 'page'); $('#trilho').style.setProperty('--pos', i); } else a.removeAttribute('aria-current');
