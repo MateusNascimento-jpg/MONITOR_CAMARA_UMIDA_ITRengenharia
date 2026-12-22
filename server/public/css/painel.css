@@ -84,6 +84,7 @@ h2 { font-size: 1.15rem; font-weight: 600; }
 .pular:focus { top: 1rem; }
 #conteudo { grid-row: 4; min-width: 0; min-height: 0; }
 #conteudo:focus { outline: 0; }
+.pagina { scroll-margin-top: 100vh; } /* recarregar com #paralelo no endereço não pode esconder o topo e a faixa de alarme */
 
 .cartao {
   background: var(--cartao);
@@ -159,7 +160,7 @@ h2 { font-size: 1.15rem; font-weight: 600; }
 #trilho a .ico { width: 1.75rem; height: 1.75rem; transition: transform var(--suave) var(--sai); }
 #trilho a .ico-tubos { width: 2.1rem; }
 #trilho a[aria-current] { color: var(--tinta); }
-#trilho a:focus-visible { outline-color: #fff; }
+#trilho :is(a, #retrair):focus-visible { outline-color: #fff; }
 @media (hover: hover) { #trilho a:not([aria-current]):hover { color: #fff; } #trilho a:hover .ico { transform: translateY(-2px); } }
 /* Paralelo: três provetas com as cores das medidas, que mudam de nível */
 .liquido { fill: var(--s); clip-path: inset(var(--topo) 0 0); transition: clip-path .7s var(--sai); }
@@ -180,6 +181,14 @@ h2 { font-size: 1.15rem; font-weight: 600; }
 }
 #demo { margin-top: auto; display: grid; gap: .5rem; text-align: center; }
 #demo p { font-size: .78rem; color: #aeb7c6; line-height: 1.2; }
+#retrair {
+  display: flex; align-items: center; justify-content: center; gap: .35rem; flex: none; height: 3rem; margin-top: auto; padding: 0;
+  border: 0; border-radius: 1.1rem; background: none; color: #aeb7c6; font-size: .82rem; font-weight: 550; cursor: pointer; touch-action: manipulation;
+  transition: color var(--suave) var(--sai), background-color var(--suave) var(--sai);
+}
+#demo:not([hidden]) + #retrair { margin-top: 0; }
+#retrair .ico { width: 1.1rem; height: 1.1rem; }
+@media (hover: hover) { #retrair:hover { color: #fff; background: #1d222c; } }
 .seg.vertical { flex-direction: column; background: #1d222c; }
 .seg.vertical button { color: #c5cddb; padding: .45rem .2rem; font-size: .84rem; }
 .seg.vertical button[aria-pressed="true"] { color: var(--tinta); }
@@ -492,12 +501,22 @@ fieldset .nota { margin-top: .6rem; }
   .par { grid-template: auto minmax(0, 1fr) / repeat(2, minmax(0, 1fr)); }
   .par > header { grid-column: 1 / -1; }
 }
+/* Menu retraído: vira uma aba na borda, por cima só da margem dos cartões. No celular o menu já fica embaixo */
+@media (min-width: 720.02px) {
+  [data-menu-retraido] body { grid-template-columns: minmax(0, 1fr); }
+  [data-menu-retraido] #trilho { position: fixed; top: auto; bottom: calc(var(--vao) * 2); left: 0; width: 1.8rem; height: 4.4rem; min-height: 0; margin: 0; padding: 0; border-radius: 0 1rem 1rem 0; }
+  [data-menu-retraido] #trilho > :not(#retrair) { display: none; }
+  [data-menu-retraido] #retrair { height: 100%; margin: 0; border-radius: inherit; color: #fff; }
+  [data-menu-retraido] #retrair:focus-visible { outline-offset: -4px; border-radius: inherit; }
+  [data-menu-retraido] #retrair span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  [data-menu-retraido] #retrair .ico { transform: scaleX(-1); }
+}
 @media (max-width: 720px) {
   body { grid-template-columns: minmax(0, 1fr); padding-bottom: 5.5rem; }
   #trilho { position: fixed; top: auto; bottom: .6rem; left: .6rem; right: .6rem; width: auto; height: auto; min-height: 0; margin: 0; flex-direction: row; align-items: center; }
   #trilho a { flex: 1; height: 3.6rem; font-size: .75rem; }
   #trilho a[aria-current] { background: #fff; }
-  .trilho-marca, #demo p { display: none; }
+  .trilho-marca, #demo p, #retrair { display: none; }
   #demo { position: fixed; right: .6rem; bottom: 6rem; }
   .topo-fim { margin: 0; flex-wrap: wrap; gap: .8rem; }
   .relogio { border: 0; padding: 0; justify-items: start; }
