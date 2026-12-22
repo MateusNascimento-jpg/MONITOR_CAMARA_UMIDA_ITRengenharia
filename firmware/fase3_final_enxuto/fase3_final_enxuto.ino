@@ -27,6 +27,9 @@
 #include <string.h>
 #include <esp_system.h>
 #include <esp_task_wdt.h>
+#include "soc/soc.h"
+#include "soc/rtc_cntl_reg.h"
+#include "soc/rtc.h"
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
 #include "segredos.h"
@@ -137,6 +140,12 @@ uint8_t  falhasSeguidas      = 0;
 Estado   estadoAtual         = OTIMO;
 int      estadoAnterior      = -1;
 bool     wifiConectado       = false;
+// Detector de queda de tensao: desligado so enquanto o radio liga (pico de corrente),
+// religado ao conectar ou apos DETECTOR_OFF_MAX_MS. Fonte fraca continua sendo o problema real.
+const unsigned long DETECTOR_OFF_MAX_MS = 60000;
+uint32_t detectorSalvo   = 0;
+unsigned long detectorDesligadoEm = 0;
+bool     detectorDesligado = false;
 bool     primeiroEnvio       = true;
 uint8_t  tentativasReconexao = 0;
 
@@ -609,7 +618,17 @@ void varrerRedes() {
   WiFi.scanDelete();
 }
 
+void religarDetector(const char *porque) {
+  if (!detectorDesligado) return;
+  WRITE_PERI_REG(RTC_CNTL_BROWN_OUT_REG, detectorSalvo);
+  detectorDesligado = false;
+  Serial.printf("[energia] detector de queda religado (%s)\n", porque);
+}
+
 void cuidarDoWifi(unsigned long agora) {
+  if (detectorDesligado && WiFi.status() == WL_CONNECTED) religarDetector("Wi-Fi conectado");
+  if (detectorDesligado && agora - detectorDesligadoEm >= DETECTOR_OFF_MAX_MS) religarDetector("tempo esgotado");
+
   if (houveDesconexao) {
     houveDesconexao = false;
     uint8_t m = motivoDesconexao;
@@ -845,10 +864,28 @@ void cicloDeLeitura() {
 // =============================================================================
 // Setup e Loop
 // =============================================================================
+// O pacote ESP32 do Arduino vem fixo em cristal de 40 MHz. Em placa de 26 MHz tudo roda 35% lento
+// (serial, I2C e Wi-Fi fora da frequencia). Mede o oscilador interno (~33 kHz) contra o cristal:
+// periodo ~30 us = 40 MHz real; ~20 us = 26 MHz real. Se for 26, corrige e refaz o PLL.
+float periodoCalibracaoUs = 0;
+bool  cristalCorrigido    = false;
+void corrigirCristal26MHz() {
+  if (rtc_clk_xtal_freq_get() != SOC_XTAL_FREQ_40M) return;
+  periodoCalibracaoUs = rtc_clk_cal(CLK_CAL_RC_FAST_D256, 100) / 524288.0f;  // Q13.19 -> us
+  if (periodoCalibracaoUs < 12 || periodoCalibracaoUs > 24.5f) return;      // 0 = falhou; >24.5 = 40 MHz
+  rtc_clk_xtal_freq_update(SOC_XTAL_FREQ_26M);
+  setCpuFrequencyMhz(80);   // troca o PLL (480->320) ja com o cristal certo...
+  setCpuFrequencyMhz(240);  // ...e volta (320->480)
+  cristalCorrigido = true;
+}
+
 void setup() {
+  corrigirCristal26MHz();
   Serial.begin(115200);
   delay(400);
   Serial.println("ITR Monitor Ambiental - Versao Final Enxuta");
+  Serial.printf("[boot] cristal %u MHz%s (calibracao %.1f us)\n", (unsigned)getXtalFrequencyMhz(),
+                cristalCorrigido ? " - corrigido de 40" : "", periodoCalibracaoUs);
   if (esp_reset_reason() == ESP_RST_BROWNOUT) {
     Serial.println("[boot] QUEDA DE TENSAO (brownout): troque cabo/fonte ou baixe POTENCIA_WIFI");
   }
@@ -866,6 +903,10 @@ void setup() {
 
   Serial.printf("[wifi] ligando o radio e conectando em \"%s\"...\n", WIFI_SSID);
   WiFi.onEvent(aoEventoWifi);
+  detectorSalvo = READ_PERI_REG(RTC_CNTL_BROWN_OUT_REG);
+  WRITE_PERI_REG(RTC_CNTL_BROWN_OUT_REG, 0);
+  detectorDesligado = true;
+  detectorDesligadoEm = millis();
   WiFi.mode(WIFI_STA);
   WiFi.setSleep(false);
   WiFi.setTxPower(POTENCIA_WIFI);
