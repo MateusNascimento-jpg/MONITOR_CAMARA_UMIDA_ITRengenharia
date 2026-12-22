@@ -10,6 +10,29 @@ import {
 const PERIODOS = { 6: 'Últimas 6 horas', 24: 'Últimas 24 horas', 168: 'Últimos 7 dias', 720: 'Últimos 30 dias' };
 const CHAVES = ['temp', 'umid'];
 
+// Miolo do cartão de medida, igual na Visão geral e no Paralelo
+export function pintarMedida(k, { num, nivel, prov }, leitura, lim, velho) {
+  if (leitura) {
+    rolar(num, n1(leitura[k]), `${n1(leitura[k])} ${MEDIDA[k].unidade}`);
+    const e = velho ? 'sem_dados' : NIVEIS[leitura[`nivel_${k}`]];
+    etiqueta(nivel, e, velho ? 'Última leitura' : NOME[e]);
+  } else {
+    num.textContent = '–';
+    delete num.dataset.v;
+    delete num.dataset.forma;
+    etiqueta(nivel, 'sem_dados', NOME.sem_dados);
+  }
+  if (lim) prov.mostrar(lim, leitura ? leitura[k] : null);
+}
+
+export function pintarExtremos(k, itens, serie) {
+  const curto = serie.ate - serie.de <= DIA, mm = minMax(serie, k);
+  for (const q of ['min', 'max']) {
+    $('strong', itens[q]).textContent = mm ? `${n1(mm[q].v)} ${MEDIDA[k].unidade}` : '–';
+    $('small', itens[q]).textContent = mm ? (curto ? `às ${hora(mm[q].t)}` : `em ${dia(mm[q].t)}`) : '';
+  }
+}
+
 export function criarVisao({ api, malha, agora }) {
   const prov = Object.fromEntries(CHAVES.map((k) => [k, new Proveta($(`#prov-${k}`), k)]));
   const graf = new Grafico($('#graf-visao'), { rotulo: 'Temperatura e umidade no período. Use as setas do teclado para percorrer as leituras.' });
@@ -31,22 +54,10 @@ export function criarVisao({ api, malha, agora }) {
       graf.mostrar(serie, limites, animar && (aberto ? 'trocar' : 'abrir'));
       aberto = true;
       $('#visao').classList.remove('trocando');
-      extremosDoPeriodo(serie);
+      for (const k of CHAVES) pintarExtremos(k, { min: $(`#${k}-min`), max: $(`#${k}-max`) }, serie);
       rosca(serie);
     } catch { if (meu === vez) chaveBusca = ''; /* o indicador de conexão já mostra a falha; tenta na próxima resposta */ }
     if (meu === vez) $('#cartao-graf').classList.remove('carregando');
-  }
-
-  function extremosDoPeriodo(serie) {
-    const curto = serie.ate - serie.de <= DIA;
-    for (const k of CHAVES) {
-      const mm = minMax(serie, k);
-      for (const q of ['min', 'max']) {
-        const el = $(`#${k}-${q}`);
-        $('strong', el).textContent = mm ? `${n1(mm[q].v)} ${MEDIDA[k].unidade}` : '–';
-        $('small', el).textContent = mm ? (curto ? `às ${hora(mm[q].t)}` : `em ${dia(mm[q].t)}`) : '';
-      }
-    }
   }
 
   // Rosca: quanto tempo o período passou em cada estado
@@ -107,20 +118,8 @@ export function criarVisao({ api, malha, agora }) {
 
       const velho = estado === 'sem_dados';
       for (const k of CHAVES) {
-        const cartao = $(`#cartao-${k}`);
-        cartao.classList.toggle('velho', velho);
-        const num = $(`#num-${k}`);
-        if (leitura) {
-          rolar(num, n1(leitura[k]), `${n1(leitura[k])} ${MEDIDA[k].unidade}`);
-          const e = velho ? 'sem_dados' : NIVEIS[leitura[`nivel_${k}`]];
-          etiqueta($(`#nivel-${k}`), e, velho ? 'Última leitura' : NOME[e]);
-        } else {
-          num.textContent = '–';
-          delete num.dataset.v;
-          delete num.dataset.forma;
-          etiqueta($(`#nivel-${k}`), 'sem_dados', NOME.sem_dados);
-        }
-        if (lim) prov[k].mostrar(lim, leitura ? leitura[k] : null);
+        $(`#cartao-${k}`).classList.toggle('velho', velho);
+        pintarMedida(k, { num: $(`#num-${k}`), nivel: $(`#nivel-${k}`), prov: prov[k] }, leitura, lim, velho);
       }
     },
   };

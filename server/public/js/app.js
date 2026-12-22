@@ -43,7 +43,7 @@ const agora = () => Date.now() + desvioRelogio;
 
 const malha = new Malha($('#malha'));
 const visao = criarVisao({ api, malha, agora });
-const paralelo = criarParalelo();
+const paralelo = criarParalelo({ apis, agora });
 const historico = criarHistorico({ api, agora });
 const config = criarConfig({ api, aoSalvar: () => consultar(true) });
 
@@ -55,6 +55,7 @@ function distribuir(forcar) {
   visao.receber(atual, forcar);
   historico.receber(atual, forcar);
   config.receber(atual);
+  paralelo.receber(atuais, forcar);
 }
 
 async function consultar(forcar) {
@@ -196,6 +197,7 @@ function navegar() {
     if (sim) { a.setAttribute('aria-current', 'page'); $('#trilho').style.setProperty('--pos', i); } else a.removeAttribute('aria-current');
   });
   if (id === 'historico') historico.abrir();
+  if (id === 'paralelo') paralelo.abrir();
   scrollTo(0, 0);
 }
 addEventListener('hashchange', navegar);

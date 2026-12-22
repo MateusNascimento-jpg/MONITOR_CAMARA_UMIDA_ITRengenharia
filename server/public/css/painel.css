@@ -157,9 +157,23 @@ h2 { font-size: 1.15rem; font-weight: 600; }
   transition: color var(--suave) var(--sai);
 }
 #trilho a .ico { width: 1.75rem; height: 1.75rem; transition: transform var(--suave) var(--sai); }
+#trilho a .ico-tubos { width: 2.1rem; }
 #trilho a[aria-current] { color: var(--tinta); }
 #trilho a:focus-visible { outline-color: #fff; }
 @media (hover: hover) { #trilho a:not([aria-current]):hover { color: #fff; } #trilho a:hover .ico { transform: translateY(-2px); } }
+/* Paralelo: três provetas com as cores das medidas, que mudam de nível */
+.liquido { fill: var(--s); clip-path: inset(var(--topo) 0 0); transition: clip-path .7s var(--sai); }
+.liquido:nth-of-type(1) { --topo: 40%; }
+.liquido:nth-of-type(3) { --topo: 62%; }
+.liquido:nth-of-type(5) { --topo: 18%; }
+#trilho a[aria-current] .liquido:nth-of-type(1) { --topo: 58%; }
+#trilho a[aria-current] .liquido:nth-of-type(3) { --topo: 20%; }
+#trilho a[aria-current] .liquido:nth-of-type(5) { --topo: 42%; }
+@media (hover: hover) {
+  #trilho a:hover .liquido:nth-of-type(1) { --topo: 58%; }
+  #trilho a:hover .liquido:nth-of-type(3) { --topo: 20%; }
+  #trilho a:hover .liquido:nth-of-type(5) { --topo: 42%; }
+}
 .trilho-marca {
   position: absolute; left: .6rem; right: .6rem; top: .6rem; height: 5.3rem; border-radius: 1.1rem; background: #fff;
   transform: translateY(calc(var(--pos, 0) * 5.6rem)); transition: transform var(--suave) var(--sai);
@@ -265,7 +279,7 @@ html:is([data-estado="alerta"], [data-estado="sem_dados"]) :is(.topo, .filtros) 
 .medida-lado { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .medida header { display: flex; align-items: center; gap: .55rem; }
 .medida header .ico { width: 1.6rem; height: 1.6rem; color: var(--s); }
-.medida h2 { font-size: 1.35rem; }
+.medida :is(h2, h3) { font-size: 1.35rem; font-weight: 600; }
 .valor { display: flex; align-items: baseline; gap: .12em; margin: auto 0 .12em; font-size: min(7rem, 32cqh, calc((100cqw - 9.6rem) / (var(--letras, 3.45) * .63 + .62))); font-weight: 700; letter-spacing: -.03em; white-space: nowrap; transition: opacity var(--suave); }
 .valor em { font-size: .34em; font-weight: 600; letter-spacing: 0; color: var(--texto-2); }
 .medida .nivel { font-size: 1.3rem; }
@@ -277,15 +291,13 @@ html:is([data-estado="alerta"], [data-estado="sem_dados"]) :is(.topo, .filtros) 
 .velho .valor { opacity: .52; }
 .velho .valor em { color: var(--texto); }
 
-/* Paralelo: um cartão por sensor, só com os valores de agora */
-#paralelo { display: grid; gap: var(--vao); grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); grid-auto-rows: minmax(0, 1fr); }
-.par { container-type: size; display: grid; grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr); padding: 1.3rem 1.5rem; }
-.par header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 1rem; padding-bottom: 1rem; }
-.par h2 { font-size: 1.9rem; font-weight: 650; letter-spacing: -.02em; line-height: 1.2; }
-.par > div { display: flex; flex-direction: column; justify-content: center; gap: .4rem; min-width: 0; border-top: 1px solid var(--linha); }
-.par h3 { display: flex; align-items: center; gap: .55rem; font-size: 1.35rem; font-weight: 600; }
-.par h3 .ico { width: 1.6rem; height: 1.6rem; color: var(--s); }
-.par .valor { margin: 0; font-size: min(11rem, 26cqh, calc((100cqw - 3rem) / (var(--letras, 3.45) * .63 + .62))); }
+/* Paralelo: um cartão por sensor, com as duas medidas da Visão geral dentro */
+#paralelo { display: grid; gap: var(--vao); grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); grid-auto-rows: minmax(0, 1fr); }
+.par { display: grid; grid-template-rows: auto repeat(2, minmax(0, 1fr)); }
+.par > header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 1rem; padding: 1.1rem 1.5rem .9rem; }
+.par > header h2 { font-size: 1.9rem; font-weight: 650; letter-spacing: -.02em; line-height: 1.2; }
+.par > .medida { border-top: 1px solid var(--linha); }
+@container (max-width: 23rem) { .par .mm small { display: none; } }
 
 /* Proveta */
 .proveta { position: relative; display: grid; grid-template-columns: 2.6rem .7rem 3.3rem; gap: 0 2px; height: 100%; min-height: 8rem; }
@@ -471,9 +483,14 @@ fieldset .nota { margin-top: .6rem; }
   #config, .limites { grid-template-columns: minmax(0, 1fr); }
   #historico { grid-template-rows: auto auto 34rem; }
   .resumo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  #paralelo { grid-auto-rows: 26rem; }
+  #paralelo { grid-auto-rows: 38rem; }
   .topo { flex-wrap: wrap; }
   .sensores { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  #paralelo { grid-template-columns: minmax(0, 1fr); grid-auto-rows: 20.5rem; }
+  .par { grid-template: auto minmax(0, 1fr) / repeat(2, minmax(0, 1fr)); }
+  .par > header { grid-column: 1 / -1; }
 }
 @media (max-width: 720px) {
   body { grid-template-columns: minmax(0, 1fr); padding-bottom: 5.5rem; }
@@ -486,14 +503,17 @@ fieldset .nota { margin-top: .6rem; }
   .relogio { border: 0; padding: 0; justify-items: start; }
   #visao { grid-template-columns: minmax(0, 1fr); grid-template-rows: 17rem 16rem 16rem 26rem 24rem; }
   .grafico > header { flex-wrap: wrap; }
-  #paralelo { grid-template-columns: minmax(0, 1fr); grid-auto-rows: 6.4rem; }
-  /* Só o ícone no lugar do nome da medida, para os sensores caberem juntos na tela */
-  .par { grid-template: auto minmax(0, 1fr) / repeat(2, minmax(0, 1fr)); column-gap: 1.2rem; padding: .7rem 1.2rem; }
-  .par header { grid-column: 1 / -1; padding: 0; }
-  .par h2 { font-size: 1.2rem; }
-  .par > div { flex-direction: row; align-items: center; justify-content: flex-start; border: 0; }
-  .par h3 span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .par .valor { font-size: min(3rem, calc((50cqw - 2.8rem) / (var(--letras, 3.45) * .63 + .62))); }
+  /* Sem proveta nem extremos, para os sensores caberem juntos na tela */
+  #paralelo { grid-auto-rows: 7.9rem; }
+  .par:not(.velho) .nota { display: none; }
+  .par > header { padding: .6rem 1.2rem 0; }
+  .par > header h2 { font-size: 1.2rem; }
+  .par > .medida { grid-template-columns: minmax(0, 1fr); padding: .2rem 1.2rem .7rem; border: 0; }
+  .par :is(.proveta, .mm) { display: none; }
+  .par .medida-lado { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 .4rem; }
+  .par h3 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .par .valor { margin: 0; font-size: min(2.8rem, calc((100cqw - 2rem) / (var(--letras, 3.45) * .63 + .62))); }
+  .par .nivel { grid-column: 1 / -1; font-size: .95rem; }
   .de-ate, .extras, .resumo { display: grid; grid-template-columns: minmax(0, 1fr); }
   .seg:not(.vertical) { flex-wrap: wrap; }
   .faixa-dentro { flex-wrap: wrap; }
