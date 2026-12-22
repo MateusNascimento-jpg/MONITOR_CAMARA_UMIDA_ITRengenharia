@@ -108,7 +108,8 @@ app.use(helmet());
 app.use(express.json({ limit: '10kb' }));
 // O navegador confere cada arquivo a cada abertura (304 se não mudou). Sem o `private`, a Cloudflare troca
 // a regra por 4 h, e depois de publicar a página nova roda com o código antigo.
-app.use(express.static(path.join(__dirname, 'public'), {
+// O /v2 é a mesma pasta: endereço novo, para largar o código que os navegadores já tinham guardado por 4 h.
+app.use(['/v2', '/'], express.static(path.join(__dirname, 'public'), {
   setHeaders: (res) => res.set('Cache-Control', 'private, no-cache'),
 }));
 app.use('/api', (req, res, next) => {

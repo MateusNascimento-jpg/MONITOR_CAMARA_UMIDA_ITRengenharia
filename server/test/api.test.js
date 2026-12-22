@@ -125,7 +125,11 @@ test('parâmetros inválidos respondem 400, nunca 500', async () => {
   }
   for (const q of ['de=abc', 'device_id=A!']) assert.equal((await pedir(`/api/historico.xlsx?${q}`)).status, 400, q);
   assert.equal((await pedir('/api/atual')).headers.get('cache-control'), 'no-store');
-  assert.equal((await pedir('/js/app.js')).headers.get('cache-control'), 'private, no-cache');
+  const pagina = (await pedir('/')).texto;
+  for (const [, url] of pagina.matchAll(/(?:href|src)="([^"#]+\.(?:js|css|woff2|svg))"/g)) {
+    const r = await pedir(`/${url}`);
+    assert.deepEqual([url, r.status, r.headers.get('cache-control')], [url, 200, 'private, no-cache']);
+  }
 });
 
 test('conexão ociosa derrubada pelo banco não encerra o processo', async () => {
