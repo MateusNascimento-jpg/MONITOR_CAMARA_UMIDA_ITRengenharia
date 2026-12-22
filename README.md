@@ -59,6 +59,7 @@ HTML, CSS e JS puros, sem build e sem CDN. Abre para qualquer pessoa com o link;
 | Página | O que mostra |
 |---|---|
 | Visão geral | Estado da câmara, temperatura e umidade nas faixas, última leitura, gráfico e tempo em cada estado (tela da TV) |
+| Paralelo | Temperatura e umidade de todos os sensores lado a lado; uma placa nova entra ao mandar a primeira leitura |
 | Histórico | Período livre, zoom por arraste e exportação em planilha do Excel |
 | Configurações | Edição dos limites, com validação e prévia |
 
